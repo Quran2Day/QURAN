@@ -109,14 +109,105 @@ function getRemainingSurah(currentSurah) {
     return `السور المتبقية: ${remaining}`;
 }
 
-function populateSurahSelect() {
-    const surahNameSelect = document.getElementById('surahName');
-    surahNames.forEach((name) => {
-        const option = document.createElement('option');
-        option.value = name;
-        option.textContent = name;
-        surahNameSelect.appendChild(option);
+/* ===== منتقي السور (اسم السورة + عدد آياتها باللون الأزرق) ===== */
+
+function closeAllPickers(except) {
+    document.querySelectorAll('.surah-picker.open').forEach(p => {
+        if (p !== except) p.classList.remove('open');
     });
+}
+
+// يحوّل العنصر wrap إلى قائمة اختيار؛ وتبقى قيمته متاحة عبر wrap.value
+function setupSurahPicker(wrap, initial) {
+    wrap.classList.add('surah-picker');
+    wrap.innerHTML = '';
+
+    const display = document.createElement('div');
+    display.className = 'sp-display';
+    display.tabIndex = 0;
+    display.setAttribute('role', 'button');
+
+    const panel = document.createElement('div');
+    panel.className = 'sp-panel';
+    panel.setAttribute('role', 'listbox');
+
+    let value = '';
+
+    function labelHTML(name) {
+        const n = surahNames.indexOf(name) + 1;
+        return `<span class="sp-name">${name}</span> <span class="sp-count">${surahAyahCounts[n - 1]}</span>`;
+    }
+
+    function setValue(v) {
+        value = surahNames.includes(v) ? v : '';
+        display.innerHTML = value
+            ? labelHTML(value)
+            : '<span class="sp-placeholder">اختر السورة</span>';
+        panel.querySelectorAll('.sp-item').forEach(it => {
+            it.classList.toggle('selected', it.dataset.name === value);
+        });
+    }
+
+    surahNames.forEach(name => {
+        const item = document.createElement('div');
+        item.className = 'sp-item';
+        item.dataset.name = name;
+        item.setAttribute('role', 'option');
+        item.innerHTML = labelHTML(name);
+        item.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setValue(name);
+            wrap.classList.remove('open');
+        });
+        panel.appendChild(item);
+    });
+
+    function toggle() {
+        const willOpen = !wrap.classList.contains('open');
+        closeAllPickers(wrap);
+        wrap.classList.toggle('open', willOpen);
+        if (willOpen) {
+            const sel = panel.querySelector('.sp-item.selected');
+            panel.scrollTop = sel ? sel.offsetTop - panel.clientHeight / 2 : 0;
+        }
+    }
+
+    display.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
+    display.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+        if (e.key === 'Escape') wrap.classList.remove('open');
+    });
+
+    wrap.appendChild(display);
+    wrap.appendChild(panel);
+
+    Object.defineProperty(wrap, 'value', {
+        get: () => value,
+        set: (v) => setValue(v),
+        configurable: true
+    });
+
+    setValue(initial);
+}
+
+document.addEventListener('click', () => closeAllPickers());
+
+/* ===== السور السابقة غير المكتملة ===== */
+
+// أسماء كل السور التي قبل السورة المحددة وغير مكتملة الآيات (بترتيب المصحف)
+function getIncompletePrevSurahs(surahNumber, ignoreIndex) {
+    const names = [];
+    for (let i = 0; i < surahNumber - 1; i++) {
+        if (!isSurahComplete(surahNames[i], ignoreIndex)) names.push(surahNames[i]);
+    }
+    return names;
+}
+
+function confirmPrevSurahs(names, onYes) {
+    const message = names.length === 1
+        ? `هل أتممت آيات سورة ${names[0]}؟`
+        : `هل أتممت آيات السور السابقة وهي: ${names.join('، ')}؟`;
+    showAppConfirm(message, onYes, null, { yes: 'نعم', no: 'لا' });
 }
 
 function formatDateOnly(timestamp) {
@@ -181,18 +272,11 @@ function saveAyah() {
         return;
     }
 
-    // التحقق من اكتمال السورة السابقة
-    if (surahNumber > 1) {
-        const prevSurah = surahNames[surahNumber - 2];
-        if (!isSurahComplete(prevSurah)) {
-            showAppConfirm(
-                `هل أتممت آيات سورة ${prevSurah}؟`,
-                () => addBookmark(surahName, ayahNumber),
-                null,
-                { yes: 'نعم', no: 'لا' }
-            );
-            return;
-        }
+    // التحقق من اكتمال السور السابقة
+    const incomplete = getIncompletePrevSurahs(surahNumber);
+    if (incomplete.length) {
+        confirmPrevSurahs(incomplete, () => addBookmark(surahName, ayahNumber));
+        return;
     }
 
     addBookmark(surahName, ayahNumber);
@@ -235,20 +319,21 @@ function displayBookmarks() {
             <td class="timestamp">${formatTimestamp(bookmark.timestamp)}</td>
         `;
 
-        const actionsTd = document.createElement('td');
-        if (reviewItem) {
-            actionsTd.textContent = '—';
-        } else {
+        if (!reviewItem) {
             const actions = document.createElement('div');
             actions.className = 'actions';
             actions.appendChild(makeButton('حذف', 'btn-del', () => deleteBookmark(index)));
             actions.appendChild(makeButton('تعديل', 'btn-edit', () => editBookmark(index)));
+            const actionsTd = document.createElement('td');
             actionsTd.appendChild(actions);
+            row.appendChild(actionsTd);
         }
-        row.appendChild(actionsTd);
 
         tableBody.appendChild(row);
     });
+
+    // عمود الإجراءات لا يظهر أثناء مراجعة ختمة
+    document.getElementById('actionsTh').style.display = reviewItem ? 'none' : '';
 
     // زر نقل الختمة إلى الأرشيف (لا يظهر أثناء المراجعة)
     document.getElementById('archiveBtn').style.display = (!reviewItem && hasKhatm()) ? 'inline-block' : 'none';
@@ -281,15 +366,24 @@ function editBookmark(index) {
     const originalSurah = bookmarks[index].surahName;
     const originalAyah = bookmarks[index].ayah;
 
-    // تبديل خلية السورة إلى حقل اختيار + حقل رقم الآية
-    surahTd.innerHTML = `
-        <select class="edit-surah">${surahNames.map(n => `<option ${n === originalSurah ? 'selected' : ''}>${n}</option>`).join('')}</select>
-        <input type="number" class="edit-ayah" min="1" inputmode="numeric" placeholder="رقم الآية" value="${originalAyah}">
-    `;
+    // تبديل خلية السورة إلى منتقي السور + حقل رقم الآية
+    surahTd.innerHTML = '';
+    const picker = document.createElement('div');
+    picker.className = 'edit-surah';
+    setupSurahPicker(picker, originalSurah);
+    const ayahInput = document.createElement('input');
+    ayahInput.type = 'number';
+    ayahInput.className = 'edit-ayah';
+    ayahInput.min = '1';
+    ayahInput.setAttribute('inputmode', 'numeric');
+    ayahInput.placeholder = 'رقم الآية';
+    ayahInput.value = originalAyah;
+    surahTd.appendChild(picker);
+    surahTd.appendChild(ayahInput);
 
     const saveBtn = makeButton('حفظ', 'btn-save', () => {
-        const newSurah = surahTd.querySelector('.edit-surah').value;
-        const newAyah = parseInt(surahTd.querySelector('.edit-ayah').value);
+        const newSurah = picker.value;
+        const newAyah = parseInt(ayahInput.value);
         if (!validateAyahInput(newAyah, newSurah)) return;
 
         const duplicate = bookmarks.some((b, i) => i !== index && b.surahName === newSurah && Number(b.ayah) === newAyah);
@@ -316,15 +410,10 @@ function editBookmark(index) {
         };
 
         // عند تغيير السورة: التحقق من اكتمال السورة السابقة (دون احتساب السطر الجاري تعديله)
-        if (newSurah !== originalSurah && surahNumber > 1) {
-            const prevSurah = surahNames[surahNumber - 2];
-            if (!isSurahComplete(prevSurah, index)) {
-                showAppConfirm(
-                    `هل أتممت آيات سورة ${prevSurah}؟`,
-                    commit,
-                    null,
-                    { yes: 'نعم', no: 'لا' }
-                );
+        if (newSurah !== originalSurah) {
+            const incomplete = getIncompletePrevSurahs(surahNumber, index);
+            if (incomplete.length) {
+                confirmPrevSurahs(incomplete, commit);
                 return;
             }
         }
@@ -421,7 +510,7 @@ function endReview() {
     localStorage.removeItem('quranReview');
     displayBookmarks();
     displayArchive();
-    showView('archive');
+    showView('main');
     window.scrollTo(0, 0);
 }
 
@@ -432,12 +521,18 @@ function showView(name) {
     document.getElementById('archiveView').style.display = name === 'archive' ? 'block' : 'none';
 }
 
+// عدد النجوم = رقم الختمة (الختمة 1 نجمة، الختمة 2 نجمتان ...)
+function stars(n) {
+    return '⭐'.repeat(n);
+}
+
 function updateArchiveStar() {
     const n = archive.length;
+    // لا تظهر أي نجمة إذا لم توجد ختمات في الأرشيف
     document.getElementById('openArchiveBtn').innerHTML =
         'الأرشيف' + (n ? ` <span class="star">⭐</span>${n}` : '');
     document.getElementById('archiveTitle').innerHTML =
-        `أرشيف الختمات <span class="star">⭐</span>${n}`;
+        'أرشيف الختمات' + (n ? ` <span class="star-row">${stars(n)}</span>` : '');
 }
 
 function displayArchive() {
@@ -456,7 +551,7 @@ function displayArchive() {
         if (item.id === reviewId) {
             const note = document.createElement('div');
             note.className = 'archive-item archive-reviewing';
-            note.textContent = `⭐ الختمة رقم ${number} — قيد المراجعة في الجدول`;
+            note.textContent = `${stars(number)} الختمة رقم ${number} — قيد المراجعة في الجدول`;
             list.appendChild(note);
             return;
         }
@@ -465,7 +560,7 @@ function displayArchive() {
         details.className = 'archive-item';
 
         const summary = document.createElement('summary');
-        summary.textContent = `⭐ الختمة رقم ${number} — ${formatDateOnly(item.finishedAt)} — عدد السور: ${item.entries.length}`;
+        summary.textContent = `${stars(number)} الختمة رقم ${number} — ${formatDateOnly(item.finishedAt)} — عدد السور: ${item.entries.length}`;
         details.appendChild(summary);
 
         const table = document.createElement('table');
@@ -491,7 +586,7 @@ function displayArchive() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    populateSurahSelect();
+    setupSurahPicker(document.getElementById('surahName'), '');
     displayBookmarks();
     displayArchive();
     document.getElementById('clearBtn').addEventListener('click', clearAllData);

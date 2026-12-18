@@ -11,9 +11,7 @@
       <div id="mainView">
         <h1>حفظ قراءات القرآن</h1>
         <div class="input-container">
-            <select id="surahName">
-                <option value="">اختر اسم السورة</option>
-            </select>
+            <div id="surahName"></div>
             <input type="number" id="ayah" placeholder="رقم الآية">
             <button type="button" id="openArchiveBtn">الأرشيف</button>
         </div>
@@ -30,7 +28,7 @@
                     <th>السورة</th>
                     <th>الجزء</th>
                     <th>تاريخ القراءة</th>
-                    <th>إجراءات</th>
+                    <th id="actionsTh">إجراءات</th>
                 </tr>
             </thead>
             <tbody>

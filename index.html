@@ -8,22 +8,27 @@
 </head>
 <body>
     <div class="container">
+      <div id="mainView">
         <h1>حفظ قراءات القرآن</h1>
         <div class="input-container">
             <select id="surahName">
                 <option value="">اختر اسم السورة</option>
             </select>
             <input type="number" id="ayah" placeholder="رقم الآية">
+            <button type="button" id="openArchiveBtn">الأرشيف</button>
         </div>
-        <button id="saveBtn">حفظ الآية</button>
-        <button id="clearBtn" style="background-color: #dc3545; margin-top: 10px;">مسح جميع البيانات</button>
+        <div class="main-buttons">
+            <button id="saveBtn">حفظ الآية</button>
+            <button id="clearBtn">مسح جميع البيانات</button>
+        </div>
+        <button id="archiveBtn" style="display: none;">نقل الختمة إلى الأرشيف</button>
+        <div id="reviewBanner" style="display: none;"></div>
         <h2>جدول متابعة القراءة </h2>
         <table id="bookmarksTable">
             <thead>
                 <tr>
                     <th>السورة</th>
                     <th>الجزء</th>
-                    <th>رقم الآية</th>
                     <th>تاريخ القراءة</th>
                     <th>إجراءات</th>
                 </tr>
@@ -31,7 +36,16 @@
             <tbody>
             </tbody>
         </table>
+      </div>
+
+      <div id="archiveView" style="display: none;">
+        <h1 id="archiveTitle">أرشيف الختمات</h1>
+        <button type="button" id="backBtn">رجوع إلى الجدول</button>
+        <div id="archiveList"></div>
+      </div>
     </div>
-    <script type="module" src="app.js"></script>
+    <script src="data.js"></script>
+    <script src="ui.js"></script>
+    <script src="app.js"></script>
 </body>
 </html>

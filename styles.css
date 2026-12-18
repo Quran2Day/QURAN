@@ -4,7 +4,7 @@ body {
     background-color: #f0f0f0;
     margin: 0;
     padding: 0;
-    width: 100vw;
+    width: 100%;
     height: 100vh;
 }
 
@@ -36,11 +36,25 @@ h1 {
 .input-container {
     display: flex;
     justify-content: center;
+    align-items: stretch;
     gap: 5px;
     margin-bottom: 10px;
 }
 
+#openArchiveBtn {
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0;
+    padding: 6px 8px;
+    font-size: 15px;
+    font-weight: bold;
+    background-color: #007bff;
+    border: 2px solid black;
+    border-radius: 5px;
+}
+
 button {
+    vertical-align: top;
     font-size: 16px;
     padding: 5px;
     margin: 1px 1;
@@ -56,10 +70,12 @@ button:hover {
     opacity: 0.9;
 }
 
+/* عرض الجدول وأعمدته يتحدد تلقائياً حسب النصوص لتوفير المساحة */
 table {
     border-collapse: collapse;
-    margin-top: 2px;
-    width: 100%;
+    margin: 2px auto 0;
+    width: auto;
+    max-width: 100%;
 }
 
 table, th, td {
@@ -77,6 +93,7 @@ th, td {
 th {
     background-color: #4CAF50;
     color: white;
+    font-size: 17px;
 }
 
 .remaining {
@@ -89,19 +106,163 @@ th {
 }
 
 .time {
+    white-space: nowrap;
     color: #ff0000;
 }
 
 #surahName, #ayah {
     width: 130px;
+    min-width: 0;
     font-size: 16px;
     padding: 8px;
     border: 2px solid black;
     border-radius: 5px;
 }
 
+.ayah-tag {
+    display: inline-block;
+    white-space: nowrap;
+    color: #fff;
+    background-color: #6f42c1;
+    border-radius: 4px;
+    padding: 0 6px;
+    font-size: 14px;
+    margin-right: 4px;
+}
+
+.khatm {
+    font-size: 14px;
+    color: blue;
+}
+
+/* أزرار الإجراءات (حذف / تعديل / حفظ / إلغاء) */
+.actions {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    padding: 2px;
+}
+
+.act-btn {
+    width: auto;
+    min-width: 0;
+    padding: 6px 7px;
+    margin: 0;
+    font-size: 16px;
+    font-weight: bold;
+    white-space: nowrap;
+    border: none;
+    border-radius: 6px;
+}
+
+.star {
+    font-size: 17px;
+}
+
+#reviewBanner {
+    border: 2px solid blue;
+    border-radius: 6px;
+    background-color: #eef4ff;
+    color: blue;
+    font-weight: bold;
+    font-size: 15px;
+    padding: 6px;
+    margin: 8px 0;
+}
+
+.archive-reviewing {
+    color: blue;
+    font-weight: bold;
+    padding: 10px 4px;
+}
+
+.btn-del { background-color: #dc3545; }
+.btn-edit { background-color: #007bff; }
+.btn-save { background-color: #28a745; }
+.btn-cancel { background-color: #6c757d; }
+
+/* حقول التعديل داخل الجدول */
+.edit-surah, .edit-ayah {
+    display: block;
+    width: auto;
+    min-width: 90px;
+    max-width: 130px;
+    margin: 4px auto;
+    padding: 6px;
+    font-size: 16px;
+    box-sizing: border-box;
+}
+
+/* الأرشيف */
+.archive-item {
+    border: 2px solid #007bff;
+    border-radius: 6px;
+    margin: 8px 0;
+    padding: 4px;
+    text-align: center;
+}
+
+.archive-item summary {
+    cursor: pointer;
+    color: blue;
+    font-weight: bold;
+    font-size: 16px;
+    padding: 8px 4px;
+}
+
+.archive-empty {
+    color: #666;
+    font-size: 15px;
+}
+
 @media (max-width: 600px) {
+    .container {
+        padding: 10px 5px;
+    }
     th, td {
         padding: 2px;
     }
+}
+
+/* الأزرار الرئيسية في سطر واحد */
+.main-buttons {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.main-buttons button {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    padding: 9px 4px;
+    font-size: clamp(15px, 4.8vw, 18px);
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+#clearBtn {
+    background-color: #dc3545;
+}
+
+#archiveBtn, #backBtn {
+    width: 83%;
+    margin: 10px 0 0;
+    padding: 8px;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+#archiveBtn {
+    background-color: #007bff;
+}
+
+#backBtn {
+    background-color: #6c757d;
+    margin: 10px 0;
 }

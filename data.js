@@ -1,4 +1,4 @@
-export const surahNames = [
+const surahNames = [
     "الفاتحة", "البقرة", "آل عمران", "النساء", "المائدة", "الأنعام", "الأعراف", "الأنفال", "التوبة", "يونس",
     "هود", "يوسف", "الرعد", "إبراهيم", "الحجر", "النحل", "الإسراء", "الكهف", "مريم", "طه",
     "الأنبياء", "الحج", "المؤمنون", "النور", "الفرقان", "الشعراء", "النمل", "القصص", "العنكبوت", "الروم",
@@ -13,7 +13,7 @@ export const surahNames = [
     "المسد", "الإخلاص", "الفلق", "الناس"
 ];
 
-export const surahAyahCounts = [
+const surahAyahCounts = [
     7, 286, 200, 176, 120, 165, 206, 75, 129, 109,
     123, 111, 43, 52, 99, 128, 111, 110, 98, 135,
     112, 78, 118, 64, 77, 227, 93, 88, 69, 60,
@@ -28,7 +28,7 @@ export const surahAyahCounts = [
     5, 4, 5, 6
 ];
 
-export const juzRanges = [
+const juzRanges = [
     { startSurah: 1, startAyah: 1, endSurah: 2, endAyah: 141 },
     { startSurah: 2, startAyah: 142, endSurah: 2, endAyah: 252 },
     { startSurah: 2, startAyah: 253, endSurah: 3, endAyah: 92 },

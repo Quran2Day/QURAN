@@ -361,3 +361,36 @@ th {
 .archive-item summary, .archive-reviewing, #archiveTitle {
     direction: rtl;
 }
+
+
+/* البحث بالكتابة داخل منتقي السور */
+.sp-input {
+    display: none;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    font-size: 16px;
+    font-weight: bold;
+    text-align: center;
+    color: #000;
+    direction: rtl;
+}
+
+.surah-picker.open .sp-label { display: none; }
+.surah-picker.open .sp-input { display: block; }
+.surah-picker.open .sp-display { border-color: blue; }
+
+.sp-item.active { background: #d2e3fc; }
+
+.sp-empty {
+    padding: 12px 6px;
+    text-align: center;
+    color: #757575;
+    font-size: 15px;
+}

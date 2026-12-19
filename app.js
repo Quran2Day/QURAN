@@ -11,6 +11,18 @@ function loadList(key) {
 let bookmarks = loadList('bookmarks');
 let archive = loadList('quranArchive');
 
+// سور أجاب المستخدم بـ«نعم» أنه أتم آياتها، فلا تُذكر في التنبيه مرة أخرى (تُصفَّر مع كل ختمة جديدة)
+let acknowledged = loadList('quranAcknowledged');
+
+function persistAcknowledged() {
+    localStorage.setItem('quranAcknowledged', JSON.stringify(acknowledged));
+}
+
+function resetAcknowledged() {
+    acknowledged = [];
+    localStorage.removeItem('quranAcknowledged');
+}
+
 // معرّف الختمة المسترجعة للمراجعة (إن وُجدت) — للقراءة فقط
 let reviewId = Number(localStorage.getItem('quranReview')) || null;
 if (reviewId && !archive.some(a => a.id === reviewId)) {
@@ -117,7 +129,21 @@ function closeAllPickers(except) {
     });
 }
 
-// يحوّل العنصر wrap إلى قائمة اختيار؛ وتبقى قيمته متاحة عبر wrap.value
+// توحيد النص العربي للبحث (تجاهل التشكيل والهمزات والتاء المربوطة ...)
+function normalizeArabic(t) {
+    return String(t)
+        .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+        .replace(/[أإآٱ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
+        .replace(/ؤ/g, 'و')
+        .replace(/ئ/g, 'ي')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+}
+
+// يحوّل العنصر wrap إلى قائمة اختيار قابلة للبحث بالكتابة؛ وتبقى قيمته متاحة عبر wrap.value
 function setupSurahPicker(wrap, initial) {
     wrap.classList.add('surah-picker');
     wrap.innerHTML = '';
@@ -125,13 +151,33 @@ function setupSurahPicker(wrap, initial) {
     const display = document.createElement('div');
     display.className = 'sp-display';
     display.tabIndex = 0;
-    display.setAttribute('role', 'button');
+    display.setAttribute('role', 'combobox');
+
+    const label = document.createElement('span');
+    label.className = 'sp-label';
+
+    const search = document.createElement('input');
+    search.type = 'text';
+    search.className = 'sp-input';
+    search.placeholder = 'اكتب للبحث';
+    search.setAttribute('autocomplete', 'off');
+    search.setAttribute('autocapitalize', 'off');
+    search.setAttribute('spellcheck', 'false');
+
+    display.appendChild(label);
+    display.appendChild(search);
 
     const panel = document.createElement('div');
     panel.className = 'sp-panel';
     panel.setAttribute('role', 'listbox');
 
+    const empty = document.createElement('div');
+    empty.className = 'sp-empty';
+    empty.textContent = 'لا توجد سورة بهذا الاسم';
+    empty.style.display = 'none';
+
     let value = '';
+    let activeItem = null;
 
     function labelHTML(name) {
         const n = surahNames.indexOf(name) + 1;
@@ -140,7 +186,7 @@ function setupSurahPicker(wrap, initial) {
 
     function setValue(v) {
         value = surahNames.includes(v) ? v : '';
-        display.innerHTML = value
+        label.innerHTML = value
             ? labelHTML(value)
             : '<span class="sp-placeholder">اختر السورة</span>';
         panel.querySelectorAll('.sp-item').forEach(it => {
@@ -148,35 +194,98 @@ function setupSurahPicker(wrap, initial) {
         });
     }
 
-    surahNames.forEach(name => {
+    const items = surahNames.map(name => {
         const item = document.createElement('div');
         item.className = 'sp-item';
         item.dataset.name = name;
+        item.dataset.norm = normalizeArabic(name);
         item.setAttribute('role', 'option');
         item.innerHTML = labelHTML(name);
         item.addEventListener('click', (e) => {
             e.stopPropagation();
-            setValue(name);
-            wrap.classList.remove('open');
+            choose(name);
         });
         panel.appendChild(item);
+        return item;
     });
+    panel.appendChild(empty);
 
-    function toggle() {
-        const willOpen = !wrap.classList.contains('open');
-        closeAllPickers(wrap);
-        wrap.classList.toggle('open', willOpen);
-        if (willOpen) {
-            const sel = panel.querySelector('.sp-item.selected');
-            panel.scrollTop = sel ? sel.offsetTop - panel.clientHeight / 2 : 0;
+    function visibleItems() {
+        return items.filter(it => it.style.display !== 'none');
+    }
+
+    function setActive(item) {
+        if (activeItem) activeItem.classList.remove('active');
+        activeItem = item || null;
+        if (activeItem) {
+            activeItem.classList.add('active');
+            const top = activeItem.offsetTop;
+            if (top < panel.scrollTop) panel.scrollTop = top;
+            else if (top + activeItem.offsetHeight > panel.scrollTop + panel.clientHeight) {
+                panel.scrollTop = top + activeItem.offsetHeight - panel.clientHeight;
+            }
         }
     }
 
-    display.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
-    display.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
-        if (e.key === 'Escape') wrap.classList.remove('open');
+    function applyFilter() {
+        const q = normalizeArabic(search.value);
+        items.forEach(it => {
+            it.style.display = (!q || it.dataset.norm.includes(q)) ? '' : 'none';
+        });
+        const vis = visibleItems();
+        empty.style.display = vis.length ? 'none' : 'block';
+        setActive(q ? vis[0] : null);
+    }
+
+    function choose(name) {
+        setValue(name);
+        close();
+    }
+
+    function open() {
+        closeAllPickers(wrap);
+        wrap.classList.add('open');
+        search.value = '';
+        applyFilter();
+        const sel = panel.querySelector('.sp-item.selected');
+        panel.scrollTop = sel ? sel.offsetTop - panel.clientHeight / 2 : 0;
+        search.focus();
+    }
+
+    function close() {
+        wrap.classList.remove('open');
+        search.value = '';
+        search.blur();
+    }
+
+    display.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!wrap.classList.contains('open')) open();
+        else if (e.target !== search) close();
     });
+
+    display.addEventListener('keydown', (e) => {
+        const isOpen = wrap.classList.contains('open');
+        if (e.key === 'Escape') { close(); return; }
+        if (!isOpen) {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); open(); }
+            return;
+        }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            const vis = visibleItems();
+            if (!vis.length) return;
+            let idx = vis.indexOf(activeItem);
+            idx = e.key === 'ArrowDown' ? Math.min(idx + 1, vis.length - 1) : Math.max(idx - 1, 0);
+            setActive(vis[idx < 0 ? 0 : idx]);
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            const target = activeItem || visibleItems()[0];
+            if (target) choose(target.dataset.name);
+        }
+    });
+
+    search.addEventListener('input', applyFilter);
 
     wrap.appendChild(display);
     wrap.appendChild(panel);
@@ -198,16 +307,20 @@ document.addEventListener('click', () => closeAllPickers());
 function getIncompletePrevSurahs(surahNumber, ignoreIndex) {
     const names = [];
     for (let i = 0; i < surahNumber - 1; i++) {
-        if (!isSurahComplete(surahNames[i], ignoreIndex)) names.push(surahNames[i]);
+        if (!acknowledged.includes(surahNames[i]) && !isSurahComplete(surahNames[i], ignoreIndex)) names.push(surahNames[i]);
     }
     return names;
 }
 
 function confirmPrevSurahs(names, onYes) {
     const message = names.length === 1
-        ? `هل أتممت آيات سورة ${names[0]}؟`
-        : `هل أتممت آيات السور السابقة وهي: ${names.join('، ')}؟`;
-    showAppConfirm(message, onYes, null, { yes: 'نعم', no: 'لا' });
+        ? `هل أتممت قراءة آيات سورة ${names[0]}؟`
+        : `هل أتممت قراءة آيات السور السابقة وهي: ${names.join('، ')}؟`;
+    showAppConfirm(message, () => {
+        names.forEach(n => { if (!acknowledged.includes(n)) acknowledged.push(n); });
+        persistAcknowledged();
+        onYes();
+    }, null, { yes: 'نعم', no: 'لا' });
 }
 
 function formatDateOnly(timestamp) {
@@ -218,7 +331,7 @@ function formatDateOnly(timestamp) {
 
 function showKhatmMessage() {
     showAppConfirm(
-        'بارك الله فيك لقد ختمت القرآن<br><span style="font-size:14px;color:#555">هل تريد نقل بياناتك إلى الأرشيف وبدء ختمة جديدة؟</span>',
+        'بارك الله فيك و زادت حسناتك لقد ختمت القرآن<br><span style="font-size:17px">هل تريد نقل الختمة إلى الأرشيف وبدء ختمة جديدة؟</span>',
         archiveCurrent,
         null,
         { yes: 'نقل إلى الأرشيف', no: 'لاحقًا' }
@@ -272,7 +385,27 @@ function saveAyah() {
         return;
     }
 
-    // التحقق من اكتمال السور السابقة
+    const savedAyahs = bookmarks
+        .filter(b => b.surahName === surahName)
+        .map(b => Number(b.ayah));
+
+    // سورة محفوظة سابقًا: لا يُحفظ رقم آية أصغر من المحفوظ إلا بعد التأكيد
+    if (savedAyahs.length) {
+        const maxSaved = Math.max(...savedAyahs);
+        if (ayahNumber < maxSaved) {
+            showAppConfirm(
+                `لقد أنتهيت من قراءة هذه الآية. هل تريد إعادة القراءة؟<br><span style="font-size:17px">سورة ${surahName} محفوظة حتى الآية ${maxSaved}</span>`,
+                () => addBookmark(surahName, ayahNumber),
+                null,
+                { yes: 'نعم', no: 'لا' }
+            );
+        } else {
+            addBookmark(surahName, ayahNumber);
+        }
+        return;
+    }
+
+    // أول حفظ لهذه السورة: التحقق من اكتمال السور السابقة (مرة واحدة فقط لكل سورة)
     const incomplete = getIncompletePrevSurahs(surahNumber);
     if (incomplete.length) {
         confirmPrevSurahs(incomplete, () => addBookmark(surahName, ayahNumber));
@@ -409,8 +542,9 @@ function editBookmark(index) {
             }
         };
 
-        // عند تغيير السورة: التحقق من اكتمال السورة السابقة (دون احتساب السطر الجاري تعديله)
-        if (newSurah !== originalSurah) {
+        // عند الانتقال إلى سورة غير موجودة في الجدول: التحقق من اكتمال السور السابقة (دون احتساب السطر الجاري تعديله)
+        const surahAlreadySaved = bookmarks.some((b, i) => i !== index && b.surahName === newSurah);
+        if (newSurah !== originalSurah && !surahAlreadySaved) {
             const incomplete = getIncompletePrevSurahs(surahNumber, index);
             if (incomplete.length) {
                 confirmPrevSurahs(incomplete, commit);
@@ -453,6 +587,7 @@ function clearAllData() {
     }
     showAppConfirm('هل أنت متأكد من مسح جميع البيانات؟ لا يمكن التراجع عن هذا الإجراء.', () => {
         bookmarks = [];
+        resetAcknowledged();
         persistBookmarks();
         displayBookmarks();
     });
@@ -476,6 +611,7 @@ function archiveCurrent() {
     persistArchive();
 
     bookmarks = [];
+    resetAcknowledged();
     persistBookmarks();
     displayBookmarks();
     displayArchive();

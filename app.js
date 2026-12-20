@@ -752,74 +752,50 @@ document.addEventListener('DOMContentLoaded', () => {
 const FEEDBACK_EMAIL = 'alndirip@gmail.com';
 const FEEDBACK_ENDPOINT = `https://formsubmit.co/ajax/${FEEDBACK_EMAIL}`;
 
-// لا نعرض نصاً وارداً من خدمة خارجية داخل نافذة HTML إلا بعد تهريبه.
-function escapeFeedbackHtml(value) {
-    return String(value).replace(/[&<>"']/g, (char) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[char]);
-}
-
-function getFeedbackFailureMessage(data, status) {
-    const providerMessage = typeof data?.message === 'string' ? data.message.trim() : '';
-    const lowerMessage = providerMessage.toLowerCase();
-
-    if (/activat|confirm/.test(lowerMessage)) {
-        return 'خدمة البريد تطلب تفعيل نموذج الإرسال أولاً. راجع صندوق الوارد والبريد غير المرغوب فيه لعنوان الاستقبال، وافتح رسالة FormSubmit واضغط رابط التفعيل. قد تُسلَّم الملاحظات بعد التفعيل.';
-    }
-
-    if (/web server|html file|referer|referrer|open this page/.test(lowerMessage)) {
-        return 'خدمة البريد لم تتعرّف على رابط التطبيق. افتح التطبيق من موقع منشور عبر HTTPS، وليس كملف محلي، ثم جرّب مجددًا.';
-    }
-
-    const detail = providerMessage
-        ? `<br><small>تفاصيل رد الخدمة: ${escapeFeedbackHtml(providerMessage.slice(0, 350))}</small>`
-        : '';
-    return `رفضت خدمة إرسال البريد الطلب${status ? ` (HTTP ${status})` : ''}. تحقق من تفعيل النموذج أو أعد المحاولة لاحقًا.${detail}`;
-}
-
+// تعيد { ok: true } عند النجاح، أو { ok: false, reason: 'نص يشرح السبب' }
 async function sendFeedback(note) {
-    if (!/^https?:$/.test(window.location.protocol)) {
-        return {
-            ok: false,
-            message: 'يجب فتح التطبيق من رابط موقع (HTTP/HTTPS) لإرسال الملاحظة، وليس من ملف محفوظ على الجهاز.'
-        };
-    }
-
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 20000);
     try {
-        const pageUrl = `${window.location.origin}${window.location.pathname}`;
         const res = await fetch(FEEDBACK_ENDPOINT, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             body: JSON.stringify({
                 _subject: 'ملاحظات على برنامج متابعة قراءة آيات القرآن الكريم',
                 _template: 'table',
-                _url: pageUrl,
-                'الملاحظة': note,
-                'التطبيق': 'برنامج متابعة قراءة آيات القرآن الكريم'
+                _captcha: 'false',
+                _honey: '',
+                message: note,
+                app: 'برنامج متابعة قراءة آيات القرآن الكريم'
             }),
             signal: controller.signal
         });
 
-        const responseText = await res.text();
-        let data = {};
-        try {
-            data = responseText ? JSON.parse(responseText) : {};
-        } catch (e) {
-            // نحتفظ برمز HTTP أدناه كي لا نخفي سبب ردّ غير JSON.
-        }
+        const data = await res.json().catch(() => ({}));
+        const serverMessage = data && data.message ? String(data.message) : '';
 
-        if (res.ok && String(data.success).toLowerCase() === 'true') {
+        // الخدمة تحتاج تفعيل البريد عند أول استخدام
+        if (/activat/i.test(serverMessage)) {
+            return {
+                ok: false,
+                reason: `الخدمة تحتاج تفعيلاً لمرة واحدة: أُرسلت رسالة تفعيل إلى ${FEEDBACK_EMAIL}. افتحها (وافحص الرسائل غير المرغوبة) واضغط زر التفعيل، ثم أعد الإرسال.`
+            };
+        }
+        if (res.ok && (data.success === true || data.success === 'true')) {
             return { ok: true };
         }
-
-        return { ok: false, message: getFeedbackFailureMessage(data, res.status) };
-    } catch (e) {
-        if (e.name === 'AbortError') {
-            return { ok: false, message: 'استغرق الاتصال بخدمة البريد أكثر من 20 ثانية. احتفظ بملاحظتك وحاول مرة أخرى.' };
+        if (serverMessage) {
+            return { ok: false, reason: `ردّت الخدمة: ${serverMessage}` };
         }
-        return { ok: false, message: 'تعذّر الوصول إلى خدمة إرسال البريد نفسها. قد تكون الخدمة محجوبة أو متعطلة مؤقتًا؛ اتصال التطبيق بالإنترنت قد يظل يعمل.' };
+        return { ok: false, reason: `ردّت الخدمة بخطأ (رمز ${res.status}).` };
+    } catch (e) {
+        let reason = e && e.name === 'AbortError'
+            ? 'انتهت مهلة الاتصال بخدمة الإرسال.'
+            : `تعذر الاتصال بخدمة الإرسال (${e && e.message ? e.message : 'خطأ غير معروف'}).`;
+        if (location.protocol === 'file:') {
+            reason += ' يبدو أن الصفحة مفتوحة من ملف على الجهاز، جرّب فتحها من رابط GitHub.';
+        }
+        return { ok: false, reason };
     } finally {
         clearTimeout(timer);
     }
@@ -863,7 +839,7 @@ document.addEventListener('DOMContentLoaded', () => {
             counter.textContent = `0 / ${textarea.maxLength}`;
             showAppModal('تم إرسال ملاحظتك بنجاح، شكرًا لك 🌹', () => showView(returnView));
         } else {
-            showAppModal(result.message);
+            showAppModal(`تعذر إرسال الملاحظة.<br><span style="font-size:15px">${result.reason}</span>`);
         }
     });
 });

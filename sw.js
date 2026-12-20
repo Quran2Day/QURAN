@@ -1,5 +1,5 @@
 /* عامل الخدمة: يتيح تشغيل التطبيق دون إنترنت بعد أول فتح */
-const CACHE_NAME = 'quran-tracker-v2';
+const CACHE_NAME = 'quran-tracker-v3';
 const ASSETS = [
     './',
     'index.html',

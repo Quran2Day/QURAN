@@ -40,16 +40,25 @@
     });
 
     installBtn.addEventListener('click', async () => {
-        // يختفي الزر فور النقر عليه
-        hideInstallBtn();
-
         if (deferredPrompt) {
             const promptEvent = deferredPrompt;
             deferredPrompt = null;
-            promptEvent.prompt();
-            try { await promptEvent.userChoice; } catch (e) { /* تجاهل */ }
+            try {
+                await promptEvent.prompt();
+                const choice = await promptEvent.userChoice;
+                if (choice && choice.outcome === 'accepted') {
+                    hideInstallBtn();
+                } else {
+                    hideInstallBtn();
+                    showAppModal('لم يتم اختيار التثبيت. أعد تحميل الصفحة إذا أردت المحاولة مرة أخرى.');
+                }
+            } catch (e) {
+                showAppModal('تعذر فتح نافذة التثبيت. أعد تحميل الصفحة وتأكد من استخدام متصفح يدعم تثبيت تطبيقات الويب.');
+            }
         } else if (isIOS()) {
-            showAppModal('لتثبيت التطبيق على الآيفون: اضغط زر المشاركة (المربع والسهم) في متصفح Safari ثم اختر «إضافة إلى الشاشة الرئيسية».');
+            showAppModal('على الآيفون: افتح التطبيق في Safari، واضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية». سيعمل كتطبيق ويب مستقل، لكنه ليس تطبيقًا أصليًا من App Store أو ملف APK.');
+        } else {
+            showAppModal('لم يعلن هذا المتصفح أن الموقع قابل للتثبيت كتطبيق. افتح رابط GitHub Pages عبر HTTPS في Chrome أو Edge، وتأكد من تحديث ملفات التطبيق وأيقوناته.');
         }
     });
 

@@ -149,13 +149,13 @@ th {
 .act-btn {
     width: auto;
     min-width: 0;
-    padding: 6px 7px;
+    padding: 4px 6px;
     margin: 0;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: bold;
     white-space: nowrap;
     border: none;
-    border-radius: 6px;
+    border-radius: 5px;
 }
 
 .star {
@@ -214,8 +214,9 @@ th {
 }
 
 .archive-empty {
-    color: #666;
-    font-size: 15px;
+    color: blue;
+    font-size: 18px;
+    font-weight: bold;
 }
 
 @media (max-width: 600px) {
@@ -250,7 +251,7 @@ th {
     background-color: #dc3545;
 }
 
-#archiveBtn, #backBtn {
+#archiveBtn, .back-btn {
     width: 83%;
     margin: 10px 0 0;
     padding: 8px;
@@ -262,9 +263,16 @@ th {
     background-color: #007bff;
 }
 
-#backBtn {
-    background-color: #6c757d;
+/* زر الرجوع: نفس نمط زر «حفظ الآية» (أخضر بنص أبيض) */
+.back-btn {
+    font-size: 20px;
     margin: 10px 0;
+}
+
+#archiveTitle {
+    font-size: 21px;
+    font-weight: bold;
+    color: blue;
 }
 
 
@@ -393,4 +401,119 @@ th {
     text-align: center;
     color: #757575;
     font-size: 15px;
+}
+
+
+/* زر تثبيت التطبيق */
+#installBtn {
+    display: none;
+    width: 83%;
+    max-width: 380px;
+    margin: 8px auto 4px;
+    padding: 9px 8px;
+    font-size: 17px;
+    font-weight: bold;
+    color: #fff;
+    background: linear-gradient(135deg, #1fa653, #0b7a37);
+    border: none;
+    border-radius: 999px;
+    box-shadow: 0 3px 8px rgba(11, 122, 55, .35);
+    cursor: pointer;
+}
+
+/* مربع الملاحظات */
+.feedback-card {
+    max-width: 520px;
+    margin: 12px auto 6px;
+    padding: 14px 12px 12px;
+    border: 2px solid #cfe0ff;
+    border-radius: 14px;
+    background: linear-gradient(#f9fbff, #eef4ff);
+    box-shadow: 0 2px 10px rgba(0, 88, 238, .12);
+    box-sizing: border-box;
+}
+
+.feedback-hint {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: #5b6b85;
+}
+
+#feedbackText {
+    display: block;
+    width: 100%;
+    min-height: 56px;
+    max-height: 60vh;
+    box-sizing: border-box;
+    padding: 10px;
+    resize: vertical;
+    direction: rtl;
+    text-align: right;
+    font-family: inherit;
+    font-size: 16px;
+    line-height: 1.5;
+    background: #fff;
+    border: 2px solid #9bbcf5;
+    border-radius: 10px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+#feedbackText:focus {
+    border-color: #0058ee;
+    box-shadow: 0 0 0 3px rgba(0, 88, 238, .15);
+}
+
+.feedback-count {
+    margin: 3px 4px 0;
+    text-align: left;
+    font-size: 12px;
+    color: #7a869a;
+    direction: ltr;
+}
+
+#sendFeedbackBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: auto;
+    margin: 8px auto 0;
+    padding: 9px 24px;
+    font-size: 17px;
+    font-weight: bold;
+    color: #fff;
+    background: linear-gradient(135deg, #0a6cff, #0047c2);
+    border: none;
+    border-radius: 999px;
+    box-shadow: 0 3px 8px rgba(0, 71, 194, .35);
+    cursor: pointer;
+}
+
+#sendFeedbackBtn:active { transform: translateY(1px); }
+
+#sendFeedbackBtn:disabled {
+    opacity: .7;
+    cursor: wait;
+}
+
+/* زر الملاحظات الصغير في أقصى يسار أعلى الصفحة */
+.top-bar {
+    display: flex;
+    justify-content: flex-start;
+    margin: 0 0 6px;
+}
+
+#openFeedbackBtn {
+    width: auto;
+    margin: 0;
+    padding: 3px 9px;
+    font-size: 12px;
+    font-weight: bold;
+    color: #fff;
+    background: linear-gradient(135deg, #0a6cff, #0047c2);
+    border: none;
+    border-radius: 999px;
+    box-shadow: 0 2px 5px rgba(0, 71, 194, .3);
+    white-space: nowrap;
 }

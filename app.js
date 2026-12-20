@@ -314,8 +314,8 @@ function getIncompletePrevSurahs(surahNumber, ignoreIndex) {
 
 function confirmPrevSurahs(names, onYes) {
     const message = names.length === 1
-        ? `هل أتممت قراءة آيات سورة ${names[0]}؟`
-        : `هل أتممت قراءة آيات السور السابقة وهي: ${names.join('، ')}؟`;
+        ? `هل أتممت آيات سورة ${names[0]}؟`
+        : `هل أتممت آيات السور السابقة وهي: ${names.join('، ')}؟`;
     showAppConfirm(message, () => {
         names.forEach(n => { if (!acknowledged.includes(n)) acknowledged.push(n); });
         persistAcknowledged();
@@ -331,7 +331,7 @@ function formatDateOnly(timestamp) {
 
 function showKhatmMessage() {
     showAppConfirm(
-        'بارك الله فيك و زادت حسناتك لقد ختمت القرآن<br><span style="font-size:17px">هل تريد نقل الختمة إلى الأرشيف وبدء ختمة جديدة؟</span>',
+        'بارك الله فيك لقد ختمت القرآن<br><span style="font-size:17px">هل تريد نقل بياناتك إلى الأرشيف وبدء ختمة جديدة؟</span>',
         archiveCurrent,
         null,
         { yes: 'نقل إلى الأرشيف', no: 'لاحقًا' }
@@ -394,7 +394,7 @@ function saveAyah() {
         const maxSaved = Math.max(...savedAyahs);
         if (ayahNumber < maxSaved) {
             showAppConfirm(
-                `لقد أنتهيت من قراءة هذه الآية. هل تريد إعادة القراءة؟<br><span style="font-size:17px">سورة ${surahName} محفوظة حتى الآية ${maxSaved}</span>`,
+                `لقد أنتهيت من هذه الآية. هل تريد إعادة القراءة؟<br><span style="font-size:17px">سورة ${surahName} محفوظة حتى الآية ${maxSaved}</span>`,
                 () => addBookmark(surahName, ayahNumber),
                 null,
                 { yes: 'نعم', no: 'لا' }
@@ -655,6 +655,8 @@ function endReview() {
 function showView(name) {
     document.getElementById('mainView').style.display = name === 'main' ? 'block' : 'none';
     document.getElementById('archiveView').style.display = name === 'archive' ? 'block' : 'none';
+    document.getElementById('feedbackView').style.display = name === 'feedback' ? 'block' : 'none';
+    document.getElementById('topBar').style.display = name === 'feedback' ? 'none' : 'flex';
 }
 
 // عدد النجوم = رقم الختمة (الختمة 1 نجمة، الختمة 2 نجمتان ...)
@@ -742,5 +744,126 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.getElementById('ayah').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') saveAyah();
+    });
+});
+
+/* ===== إرسال الملاحظات إلى البريد مباشرة (بدون فتح أي نافذة) ===== */
+
+const FEEDBACK_EMAIL = 'alndirip@gmail.com';
+const FEEDBACK_ENDPOINT = `https://formsubmit.co/ajax/${FEEDBACK_EMAIL}`;
+
+// لا نعرض نصاً وارداً من خدمة خارجية داخل نافذة HTML إلا بعد تهريبه.
+function escapeFeedbackHtml(value) {
+    return String(value).replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+}
+
+function getFeedbackFailureMessage(data, status) {
+    const providerMessage = typeof data?.message === 'string' ? data.message.trim() : '';
+    const lowerMessage = providerMessage.toLowerCase();
+
+    if (/activat|confirm/.test(lowerMessage)) {
+        return 'خدمة البريد تطلب تفعيل نموذج الإرسال أولاً. راجع صندوق الوارد والبريد غير المرغوب فيه لعنوان الاستقبال، وافتح رسالة FormSubmit واضغط رابط التفعيل. قد تُسلَّم الملاحظات بعد التفعيل.';
+    }
+
+    if (/web server|html file|referer|referrer|open this page/.test(lowerMessage)) {
+        return 'خدمة البريد لم تتعرّف على رابط التطبيق. افتح التطبيق من موقع منشور عبر HTTPS، وليس كملف محلي، ثم جرّب مجددًا.';
+    }
+
+    const detail = providerMessage
+        ? `<br><small>تفاصيل رد الخدمة: ${escapeFeedbackHtml(providerMessage.slice(0, 350))}</small>`
+        : '';
+    return `رفضت خدمة إرسال البريد الطلب${status ? ` (HTTP ${status})` : ''}. تحقق من تفعيل النموذج أو أعد المحاولة لاحقًا.${detail}`;
+}
+
+async function sendFeedback(note) {
+    if (!/^https?:$/.test(window.location.protocol)) {
+        return {
+            ok: false,
+            message: 'يجب فتح التطبيق من رابط موقع (HTTP/HTTPS) لإرسال الملاحظة، وليس من ملف محفوظ على الجهاز.'
+        };
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    try {
+        const pageUrl = `${window.location.origin}${window.location.pathname}`;
+        const res = await fetch(FEEDBACK_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+                _subject: 'ملاحظات على برنامج متابعة قراءة آيات القرآن الكريم',
+                _template: 'table',
+                _url: pageUrl,
+                'الملاحظة': note,
+                'التطبيق': 'برنامج متابعة قراءة آيات القرآن الكريم'
+            }),
+            signal: controller.signal
+        });
+
+        const responseText = await res.text();
+        let data = {};
+        try {
+            data = responseText ? JSON.parse(responseText) : {};
+        } catch (e) {
+            // نحتفظ برمز HTTP أدناه كي لا نخفي سبب ردّ غير JSON.
+        }
+
+        if (res.ok && String(data.success).toLowerCase() === 'true') {
+            return { ok: true };
+        }
+
+        return { ok: false, message: getFeedbackFailureMessage(data, res.status) };
+    } catch (e) {
+        if (e.name === 'AbortError') {
+            return { ok: false, message: 'استغرق الاتصال بخدمة البريد أكثر من 20 ثانية. احتفظ بملاحظتك وحاول مرة أخرى.' };
+        }
+        return { ok: false, message: 'تعذّر الوصول إلى خدمة إرسال البريد نفسها. قد تكون الخدمة محجوبة أو متعطلة مؤقتًا؛ اتصال التطبيق بالإنترنت قد يظل يعمل.' };
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const textarea = document.getElementById('feedbackText');
+    const counter = document.getElementById('feedbackCount');
+    const sendBtn = document.getElementById('sendFeedbackBtn');
+    const sendLabel = document.getElementById('sendFeedbackLabel');
+    let returnView = 'main';
+
+    function openFeedback() {
+        returnView = document.getElementById('archiveView').style.display === 'block' ? 'archive' : 'main';
+        showView('feedback');
+        window.scrollTo(0, 0);
+    }
+
+    textarea.addEventListener('input', () => {
+        counter.textContent = `${textarea.value.length} / ${textarea.maxLength}`;
+    });
+
+    document.getElementById('openFeedbackBtn').addEventListener('click', openFeedback);
+    document.getElementById('feedbackBackBtn').addEventListener('click', () => showView(returnView));
+
+    sendBtn.addEventListener('click', async () => {
+        const note = textarea.value.trim();
+        if (!note) {
+            showAppModal('الرجاء كتابة ملاحظتك أولاً');
+            return;
+        }
+
+        sendBtn.disabled = true;
+        sendLabel.textContent = 'جارٍ الإرسال...';
+        const result = await sendFeedback(note);
+        sendBtn.disabled = false;
+        sendLabel.textContent = 'إرسال الملاحظة';
+
+        if (result.ok) {
+            textarea.value = '';
+            counter.textContent = `0 / ${textarea.maxLength}`;
+            showAppModal('تم إرسال ملاحظتك بنجاح، شكرًا لك 🌹', () => showView(returnView));
+        } else {
+            showAppModal(result.message);
+        }
     });
 });

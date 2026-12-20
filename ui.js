@@ -14,7 +14,7 @@ function ensureDialogStyles() {
             font-family: Tahoma, Arial, sans-serif;
         }
         .xp-dialog {
-            width: 360px; max-width: 92vw; box-sizing: border-box;
+            width: 320px; max-width: 90vw; box-sizing: border-box;
             background: #0054e3;
             border: 3px solid #0054e3;
             border-top-width: 0;
@@ -24,8 +24,8 @@ function ensureDialogStyles() {
         }
         .xp-title {
             direction: rtl; text-align: right;
-            padding: 7px 10px 8px;
-            color: #fff; font-size: 16px; font-weight: bold; line-height: 1.35;
+            padding: 6px 10px 7px;
+            color: #fff; font-size: 15px; font-weight: bold; line-height: 1.35;
             text-shadow: 1px 1px 2px #0f1089;
             background: linear-gradient(to bottom,
                 #3d95ff 0%, #0a64ee 12%, #0058ee 40%, #0055e8 85%, #0050d8 100%);
@@ -34,26 +34,26 @@ function ensureDialogStyles() {
         .xp-body {
             background: #ece9d8;
             border: 1px solid #0831d9;
-            padding: 16px 14px 14px;
+            padding: 12px 12px 12px;
         }
         .xp-content {
-            display: flex; direction: ltr; align-items: flex-start; gap: 12px;
+            display: flex; direction: ltr; align-items: flex-start; gap: 10px;
         }
-        .xp-icon { flex: 0 0 auto; width: 46px; height: 42px; }
+        .xp-icon { flex: 0 0 auto; width: 38px; height: 35px; }
         .xp-message {
             flex: 1 1 auto; min-width: 0;
             direction: rtl; text-align: right;
-            margin: 0; font-size: 20px; font-weight: bold; color: blue; line-height: 1.6;
+            margin: 0; font-size: 18px; font-weight: bold; color: blue; line-height: 1.55;
             max-height: 50vh; overflow-y: auto;
         }
         .xp-buttons {
             display: flex; justify-content: center; flex-wrap: wrap; gap: 8px;
-            margin-top: 16px; direction: rtl;
+            margin-top: 12px; direction: rtl;
         }
         .xp-btn {
             width: auto; min-width: 0; margin: 0;
-            padding: 6px 16px; font-family: Tahoma, Arial, sans-serif;
-            font-size: 17px; font-weight: bold; line-height: 1.3; color: #000;
+            padding: 5px 14px; font-family: Tahoma, Arial, sans-serif;
+            font-size: 16px; font-weight: bold; line-height: 1.3; color: #000;
             background: linear-gradient(to bottom, #fff 0%, #ecebe5 86%, #d8d0c4 100%);
             border: 1px solid #003c74; border-radius: 3px; cursor: pointer;
         }

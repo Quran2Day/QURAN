@@ -4,12 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق حفظ آيات القرآن</title>
+    <meta name="theme-color" content="#0058ee">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="متابعة القرآن">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
     <div class="container">
+      <div class="top-bar" id="topBar">
+        <button type="button" id="openFeedbackBtn">✉️ ملاحظاتكم عن التطبيق</button>
+      </div>
       <div id="mainView">
-        <h1>حفظ قراءات آيات القرآن</h1>
+        <h1>حفظ قراءات القرآن</h1>
+        <button type="button" id="installBtn">📲 تثبيت التطبيق على الهاتف</button>
         <div class="input-container">
             <div id="surahName"></div>
             <input type="number" id="ayah" placeholder="رقم الآية">
@@ -38,12 +50,27 @@
 
       <div id="archiveView" style="display: none;">
         <h1 id="archiveTitle">أرشيف الختمات</h1>
-        <button type="button" id="backBtn">رجوع إلى الجدول</button>
+        <button type="button" id="backBtn" class="back-btn">رجوع إلى الجدول</button>
         <div id="archiveList"></div>
+      </div>
+
+      <div id="feedbackView" style="display: none;">
+        <h1>ملاحظاتكم عن التطبيق</h1>
+        <button type="button" id="feedbackBackBtn" class="back-btn">رجوع</button>
+        <section class="feedback-card" id="feedbackCard">
+          <p class="feedback-hint">اكتب ملاحظاتك أو اقتراحاتك، ويمكنك سحب الزاوية السفلية لتكبير المربع</p>
+          <textarea id="feedbackText" rows="3" maxlength="1000" placeholder="اكتب ملاحظتك هنا..."></textarea>
+          <div class="feedback-count" id="feedbackCount">0 / 1000</div>
+          <button type="button" id="sendFeedbackBtn">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+              <span id="sendFeedbackLabel">إرسال الملاحظة</span>
+          </button>
+        </section>
       </div>
     </div>
     <script src="data.js"></script>
     <script src="ui.js"></script>
     <script src="app.js"></script>
+    <script src="pwa.js"></script>
 </body>
 </html>

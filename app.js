@@ -830,6 +830,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const counter = document.getElementById('feedbackCount');
     const sendBtn = document.getElementById('sendFeedbackBtn');
     const sendLabel = document.getElementById('sendFeedbackLabel');
+    const openFeedbackBtn = document.getElementById('openFeedbackBtn');
+    const feedbackBackBtn = document.getElementById('feedbackBackBtn');
     let returnView = 'main';
 
     function openFeedback() {
@@ -838,14 +840,17 @@ document.addEventListener('DOMContentLoaded', () => {
         window.scrollTo(0, 0);
     }
 
-    textarea.addEventListener('input', () => {
-        counter.textContent = `${textarea.value.length} / ${textarea.maxLength}`;
-    });
+    // اربط زر فتح الملاحظات أولاً حتى لا يمنع نقص عنصر آخر في النموذج عمله.
+    if (openFeedbackBtn) openFeedbackBtn.addEventListener('click', openFeedback);
+    if (feedbackBackBtn) feedbackBackBtn.addEventListener('click', () => showView(returnView));
 
-    document.getElementById('openFeedbackBtn').addEventListener('click', openFeedback);
-    document.getElementById('feedbackBackBtn').addEventListener('click', () => showView(returnView));
+    if (textarea && counter) {
+        textarea.addEventListener('input', () => {
+            counter.textContent = `${textarea.value.length} / ${textarea.maxLength}`;
+        });
+    }
 
-    sendBtn.addEventListener('click', async () => {
+    if (sendBtn && textarea && counter && sendLabel) sendBtn.addEventListener('click', async () => {
         const note = textarea.value.trim();
         if (!note) {
             showAppModal('الرجاء كتابة ملاحظتك أولاً');

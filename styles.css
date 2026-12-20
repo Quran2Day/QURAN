@@ -407,17 +407,19 @@ th {
 /* زر تثبيت التطبيق */
 #installBtn {
     display: none;
-    width: 83%;
-    max-width: 380px;
-    margin: 8px auto 4px;
-    padding: 9px 8px;
-    font-size: 17px;
-    font-weight: bold;
+    width: fit-content;
+    max-width: calc(100% - 12px);
+    margin: 6px auto 4px;
+    padding: 4px 8px;
+    font-size: 14px;
+    line-height: 1.25;
+    font-weight: 700;
+    white-space: nowrap;
     color: #fff;
     background: linear-gradient(135deg, #1fa653, #0b7a37);
     border: none;
     border-radius: 999px;
-    box-shadow: 0 3px 8px rgba(11, 122, 55, .35);
+    box-shadow: 0 2px 5px rgba(11, 122, 55, .3);
     cursor: pointer;
 }
 

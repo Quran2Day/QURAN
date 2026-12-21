@@ -8,80 +8,6 @@ body {
     height: 100vh;
 }
 
-/* شاشة البداية: تختفي بعد ثلاث ثوان من تحميل الصفحة */
-.splash-screen {
-    position: fixed;
-    inset: 0;
-    z-index: 10000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    padding: 24px;
-    background: radial-gradient(circle at 50% 38%, #1767e9 0%, #0647c9 55%, #03379e 100%);
-    opacity: 1;
-    visibility: visible;
-    animation: splash-dismiss 300ms ease 2700ms forwards;
-}
-
-.splash-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 20px;
-    width: 100%;
-    max-width: 520px;
-    color: #fff;
-    text-align: center;
-}
-
-.splash-logo {
-    display: block;
-    width: min(42vw, 168px);
-    height: min(42vw, 168px);
-    object-fit: cover;
-    border: 3px solid rgba(255, 236, 180, .9);
-    border-radius: 30px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, .25);
-}
-
-.splash-title {
-    margin: 0;
-    color: #fff;
-    font-size: clamp(20px, 5vw, 30px);
-    font-weight: 700;
-    line-height: 1.5;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, .3);
-    direction: rtl;
-}
-
-.splash-loader {
-    width: 112px;
-    height: 5px;
-    overflow: hidden;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, .3);
-    direction: ltr;
-}
-
-.splash-loader span {
-    display: block;
-    width: 36%;
-    height: 100%;
-    border-radius: inherit;
-    background: #ffdf85;
-    animation: splash-progress 2.7s linear forwards;
-}
-
-@keyframes splash-progress {
-    from { transform: translateX(-120%); }
-    to { transform: translateX(300%); }
-}
-
-@keyframes splash-dismiss {
-    to { opacity: 0; visibility: hidden; pointer-events: none; }
-}
-
 .container {
     background-color: #fff;
     padding: 20px;
@@ -196,6 +122,8 @@ th {
 .ayah-tag {
     display: inline-block;
     white-space: nowrap;
+    direction: rtl;
+    unicode-bidi: isolate;
     color: #fff;
     background-color: #6f42c1;
     border-radius: 4px;

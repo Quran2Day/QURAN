@@ -96,6 +96,13 @@ function formatTimestamp(timestamp) {
     return `${day}/${month}/${year} <span class="time">الساعه:${formattedHours}:${minutes < 10 ? '0' + minutes : minutes} ${ampm}</span>`;
 }
 
+// عرض رقم الآية مع علامة الوقف القرآنية ۝، مستخدمًا الأرقام العربية داخل العلامة.
+function formatAyahMarker(ayah) {
+    const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+    const number = String(ayah).replace(/[0-9]/g, digit => arabicDigits[Number(digit)]);
+    return `آية۝${number}`;
+}
+
 function getJuzNumber(surahNumber, ayahNumber) {
     for (let i = 0; i < juzRanges.length; i++) {
         const range = juzRanges[i];
@@ -443,7 +450,7 @@ function displayBookmarks() {
         const row = document.createElement('tr');
         row.innerHTML = `
             <td>
-                ${bookmark.surahName} <span class="ayah-tag">آية ${bookmark.ayah}</span><br>
+                ${bookmark.surahName} <span class="ayah-tag">${formatAyahMarker(bookmark.ayah)}</span><br>
                 ${remainingSurah}
             </td>
             <td>
@@ -707,7 +714,7 @@ function displayArchive() {
             <thead><tr><th>السورة</th><th>الجزء</th><th>تاريخ القراءة</th></tr></thead>
             <tbody>${item.entries.map(b => `
                 <tr>
-                    <td>${b.surahName} <span class="ayah-tag">آية ${b.ayah}</span></td>
+                    <td>${b.surahName} <span class="ayah-tag">${formatAyahMarker(b.ayah)}</span></td>
                     <td>${b.juz}</td>
                     <td class="timestamp">${formatTimestamp(b.timestamp)}</td>
                 </tr>`).join('')}
@@ -790,18 +797,16 @@ async function sendFeedback(note) {
     const timer = setTimeout(() => controller.abort(), 20000);
     try {
         const pageUrl = `${window.location.origin}${window.location.pathname}`;
-        const body = new URLSearchParams();
-        body.set('_subject', 'ملاحظات على برنامج متابعة قراءة آيات القرآن الكريم');
-        body.set('_template', 'table');
-        body.set('_url', pageUrl);
-        body.set('الملاحظة', note);
-        body.set('التطبيق', 'برنامج متابعة قراءة آيات القرآن الكريم');
-
         const res = await fetch(FEEDBACK_ENDPOINT, {
             method: 'POST',
-            headers: { 'Accept': 'application/json' },
-            // URL-encoded body يتجنب طلب OPTIONS المسبق الذي قد تعرقله بعض خدمات النماذج.
-            body,
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+                _subject: 'ملاحظات على برنامج متابعة قراءة آيات القرآن الكريم',
+                _template: 'table',
+                _url: pageUrl,
+                'الملاحظة': note,
+                'التطبيق': 'برنامج متابعة قراءة آيات القرآن الكريم'
+            }),
             signal: controller.signal
         });
 
@@ -820,7 +825,7 @@ async function sendFeedback(note) {
         return { ok: false, message: getFeedbackFailureMessage(data, res.status) };
     } catch (e) {
         if (e.name === 'AbortError') {
-            return { ok: false, message: 'لم يصل رد خدمة البريد خلال 20 ثانية. قد تكون الملاحظة وصلت رغم تأخر الرد؛ تحقق من البريد قبل إعادة الإرسال لتجنب التكرار، واحتفظ بنص الملاحظة.' };
+            return { ok: false, message: 'استغرق الاتصال بخدمة البريد أكثر من 20 ثانية. احتفظ بملاحظتك وحاول مرة أخرى.' };
         }
         return { ok: false, message: 'تعذّر الوصول إلى خدمة إرسال البريد نفسها. قد تكون الخدمة محجوبة أو متعطلة مؤقتًا؛ اتصال التطبيق بالإنترنت قد يظل يعمل.' };
     } finally {

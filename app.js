@@ -790,16 +790,18 @@ async function sendFeedback(note) {
     const timer = setTimeout(() => controller.abort(), 20000);
     try {
         const pageUrl = `${window.location.origin}${window.location.pathname}`;
+        const body = new URLSearchParams();
+        body.set('_subject', 'ملاحظات على برنامج متابعة قراءة آيات القرآن الكريم');
+        body.set('_template', 'table');
+        body.set('_url', pageUrl);
+        body.set('الملاحظة', note);
+        body.set('التطبيق', 'برنامج متابعة قراءة آيات القرآن الكريم');
+
         const res = await fetch(FEEDBACK_ENDPOINT, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({
-                _subject: 'ملاحظات على برنامج متابعة قراءة آيات القرآن الكريم',
-                _template: 'table',
-                _url: pageUrl,
-                'الملاحظة': note,
-                'التطبيق': 'برنامج متابعة قراءة آيات القرآن الكريم'
-            }),
+            headers: { 'Accept': 'application/json' },
+            // URL-encoded body يتجنب طلب OPTIONS المسبق الذي قد تعرقله بعض خدمات النماذج.
+            body,
             signal: controller.signal
         });
 
@@ -818,7 +820,7 @@ async function sendFeedback(note) {
         return { ok: false, message: getFeedbackFailureMessage(data, res.status) };
     } catch (e) {
         if (e.name === 'AbortError') {
-            return { ok: false, message: 'استغرق الاتصال بخدمة البريد أكثر من 20 ثانية. احتفظ بملاحظتك وحاول مرة أخرى.' };
+            return { ok: false, message: 'لم يصل رد خدمة البريد خلال 20 ثانية. قد تكون الملاحظة وصلت رغم تأخر الرد؛ تحقق من البريد قبل إعادة الإرسال لتجنب التكرار، واحتفظ بنص الملاحظة.' };
         }
         return { ok: false, message: 'تعذّر الوصول إلى خدمة إرسال البريد نفسها. قد تكون الخدمة محجوبة أو متعطلة مؤقتًا؛ اتصال التطبيق بالإنترنت قد يظل يعمل.' };
     } finally {

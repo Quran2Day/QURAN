@@ -260,8 +260,9 @@ function setupSurahPicker(wrap, initial) {
 
     display.addEventListener('click', (e) => {
         e.stopPropagation();
+        // النقر على الحقل يفتح القائمة، والنقر عليه مرة أخرى يطويها.
         if (!wrap.classList.contains('open')) open();
-        else if (e.target !== search) close();
+        else close();
     });
 
     display.addEventListener('keydown', (e) => {
@@ -866,7 +867,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (result.ok) {
             textarea.value = '';
             counter.textContent = `0 / ${textarea.maxLength}`;
-            showAppModal('تم إرسال ملاحظتك بنجاح، شكرًا لك 🌹', () => showView(returnView));
+            showAppModal('استلمت خدمة الإرسال ملاحظتك بنجاح، شكرًا لك 🌹. قد يتأخر ظهورها في صندوق الوارد حتى يزامن تطبيق البريد رسائله.', () => showView(returnView));
         } else {
             showAppModal(result.message);
         }
